@@ -75,3 +75,19 @@ func (s *TaskService) CreateTask(ctx context.Context, title, description string)
 	}
 	return task, nil
 }
+
+func (s *TaskService) UpdateTask(ctx context.Context, task *model.Task) error {
+	err := s.repo.Update(ctx, task)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *TaskService) DeleteTask(ctx context.Context, id int64) error {
+	err := s.repo.Delete(ctx, id)
+	if err != nil {
+		return err
+	}
+	return nil
+}

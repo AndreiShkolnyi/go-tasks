@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/AndreiShkolnyi/crud-api/internal/model"
 	"github.com/jackc/pgx/v5"
@@ -93,4 +94,24 @@ func (r *TaskRepository) GetAll(ctx context.Context) ([]model.Task, error) {
 	}
 
 	return tasks, nil
+}
+
+func (r *TaskRepository) UpdateTask(ctx context.Context, task *model.Task) error {
+	query := `UPDATE tasks SET title = $2, description = $3, updated_at = $4 WHERE id = $1`
+	var updatedAt = time.Now()
+
+	_, err := r.pool.Exec(ctx, query, task.ID, task.Title, task.Description, updatedAt)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *TaskRepository) Delete(ctx context.Context, id int64) error {
+	query := `DELETE FROM tasks WHERE id = $1`
+	_, err := r.pool.Exec(ctx, query, id)
+	if err != nil {
+		return err
+	}
+	return nil
 }

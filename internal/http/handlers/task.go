@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/AndreiShkolnyi/crud-api/internal/model"
 	"github.com/AndreiShkolnyi/crud-api/internal/service"
 	"github.com/gin-gonic/gin"
 )
@@ -96,4 +97,58 @@ func (h *TaskHandler) CreateTask(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, task)
+}
+
+func (h *TaskHandler) UpdateTask(c *gin.Context) {
+	taskId, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid id"})
+		return
+	}
+
+	_, err = h.service.GetByID(c, taskId)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+		return
+	}
+
+	var updatedTask model.Task
+	err = c.ShouldBindJSON(&updatedTask)
+
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid task"})
+		return
+	}
+
+	updatedTask.ID = int(taskId)
+
+	err = h.service.UpdateTask(c.Request.Context(), &updatedTask)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, updatedTask)
+}
+
+func (h *TaskHandler) DeleteTask(c *gin.Context) {
+	taskId, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid id"})
+		return
+	}
+
+	_, err = h.service.GetByID(c, taskId)
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+		return
+	}
+
+	err = h.service.DeleteTask(c.Request.Context(), taskId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "Task deleted"})
 }
