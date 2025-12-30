@@ -49,14 +49,14 @@ func (r *TaskRepository) GetByID(ctx context.Context, id int64) (*model.Task, er
 	return &task, nil
 }
 
-func (r *TaskRepository) CreateTask(ctx context.Context, task *model.Task) error {
+func (r *TaskRepository) Create(ctx context.Context, task *model.Task) error {
 	const query = `
 	INSERT INTO tasks
-	(title, description)
-	VALUES ($1, $2)
+	(title, description, user_id)
+	VALUES ($1, $2, $3)
 	RETURNING id, created_at`
 
-	return r.pool.QueryRow(ctx, query, task.Title, task.Description).Scan(&task.ID, &task.CreatedAt)
+	return r.pool.QueryRow(ctx, query, task.Title, task.Description, task.UserID).Scan(&task.ID, &task.CreatedAt)
 }
 
 func (r *TaskRepository) GetAll(ctx context.Context) ([]model.Task, error) {
@@ -96,7 +96,7 @@ func (r *TaskRepository) GetAll(ctx context.Context) ([]model.Task, error) {
 	return tasks, nil
 }
 
-func (r *TaskRepository) UpdateTask(ctx context.Context, task *model.Task) error {
+func (r *TaskRepository) Update(ctx context.Context, task *model.Task) error {
 	query := `UPDATE tasks SET title = $2, description = $3, updated_at = $4 WHERE id = $1`
 	var updatedAt = time.Now()
 

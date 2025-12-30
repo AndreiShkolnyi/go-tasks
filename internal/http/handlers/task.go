@@ -75,6 +75,7 @@ func (h *TaskHandler) GetAllTasks(c *gin.Context) {
 // @Failure 404 {object} map[string]string
 // @Router /tasks [post]
 func (h *TaskHandler) CreateTask(c *gin.Context) {
+
 	var input struct {
 		Title       string `json:"title"`
 		Description string `json:"description"`
@@ -85,20 +86,30 @@ func (h *TaskHandler) CreateTask(c *gin.Context) {
 		return
 	}
 
-	task, err := h.service.CreateTask(c.Request.Context(), input.Title, input.Description)
+	userId := c.GetInt64("userId")
+	task, err := h.service.Create(c.Request.Context(), input.Title, input.Description, userId)
 	if err != nil {
 		if errors.Is(err, errors.New("task already exists")) {
 			c.JSON(http.StatusConflict, gin.H{"error": "task already exists"})
 			return
 		}
 		fmt.Printf("from error %s", err.Error())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error", "text": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusCreated, task)
 }
 
+// @Summary Update task by ID
+// @Description Update a single task by ID
+// @Tags tasks
+// @Accept json
+// @Produce json
+// @Param id path int true "Task ID"
+// @Success 200 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /tasks/{id} [put]
 func (h *TaskHandler) UpdateTask(c *gin.Context) {
 	taskId, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -106,11 +117,15 @@ func (h *TaskHandler) UpdateTask(c *gin.Context) {
 		return
 	}
 
-	_, err = h.service.GetByID(c, taskId)
+	task, err := h.service.GetByID(c, taskId)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
 		return
+	}
+
+	if task.UserID != c.GetInt64("userId") {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
 	}
 
 	var updatedTask model.Task
@@ -123,7 +138,7 @@ func (h *TaskHandler) UpdateTask(c *gin.Context) {
 
 	updatedTask.ID = int(taskId)
 
-	err = h.service.UpdateTask(c.Request.Context(), &updatedTask)
+	err = h.service.Update(c.Request.Context(), &updatedTask)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
 		return
@@ -131,6 +146,15 @@ func (h *TaskHandler) UpdateTask(c *gin.Context) {
 	c.JSON(http.StatusOK, updatedTask)
 }
 
+// @Summary Delete task by ID
+// @Description Delete a single task by ID
+// @Tags tasks
+// @Accept json
+// @Produce json
+// @Param id path int true "Task ID"
+// @Success 200 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /tasks/{id} [delete]
 func (h *TaskHandler) DeleteTask(c *gin.Context) {
 	taskId, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil {
@@ -145,7 +169,7 @@ func (h *TaskHandler) DeleteTask(c *gin.Context) {
 		return
 	}
 
-	err = h.service.DeleteTask(c.Request.Context(), taskId)
+	err = h.service.Delete(c.Request.Context(), taskId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Internal error"})
 		return

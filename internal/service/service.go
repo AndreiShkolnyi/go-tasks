@@ -8,8 +8,8 @@ import (
 
 type Service interface {
 	GetByID(ctx context.Context, id int64) (*model.Task, error)
-	CreateTask(ctx context.Context, title, description string) (*model.Task, error)
+	Create(ctx context.Context, title, description string, userId int64) (*model.Task, error)
 	GetAll(ctx context.Context) ([]model.Task, error)
-	UpdateTask(ctx context.Context, task *model.Task) error
-	DeleteTask(ctx context.Context, id int64) error
+	Update(ctx context.Context, task *model.Task) error
+	Delete(ctx context.Context, id int64) error
 }

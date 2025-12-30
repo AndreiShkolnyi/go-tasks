@@ -60,23 +60,24 @@ func (s *TaskService) GetAll(ctx context.Context) ([]model.Task, error) {
 	return tasks, nil
 }
 
-func (s *TaskService) CreateTask(ctx context.Context, title, description string) (*model.Task, error) {
+func (s *TaskService) Create(ctx context.Context, title, description string, userId int64) (*model.Task, error) {
 	if title == "" || description == "" {
 		return nil, errors.New("title and description required")
 	}
 
 	task := &model.Task{
+		UserID:      userId,
 		Title:       title,
 		Description: description,
 	}
 
-	if err := s.repo.CreateTask(ctx, task); err != nil {
+	if err := s.repo.Create(ctx, task); err != nil {
 		return nil, err
 	}
 	return task, nil
 }
 
-func (s *TaskService) UpdateTask(ctx context.Context, task *model.Task) error {
+func (s *TaskService) Update(ctx context.Context, task *model.Task) error {
 	err := s.repo.Update(ctx, task)
 	if err != nil {
 		return err
@@ -84,7 +85,7 @@ func (s *TaskService) UpdateTask(ctx context.Context, task *model.Task) error {
 	return nil
 }
 
-func (s *TaskService) DeleteTask(ctx context.Context, id int64) error {
+func (s *TaskService) Delete(ctx context.Context, id int64) error {
 	err := s.repo.Delete(ctx, id)
 	if err != nil {
 		return err

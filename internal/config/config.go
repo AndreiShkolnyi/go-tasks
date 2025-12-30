@@ -18,8 +18,9 @@ type RedisConfig struct {
 }
 
 type AppConfig struct {
-	Env  string
-	Port int
+	Env       string
+	Port      int
+	JWTSecret string
 }
 
 type PostgresConfig struct {
@@ -36,8 +37,9 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		App: AppConfig{
-			Env:  v.GetString("APP_ENV"),
-			Port: v.GetInt("APP_PORT"),
+			Env:       v.GetString("APP_ENV"),
+			Port:      v.GetInt("APP_PORT"),
+			JWTSecret: v.GetString("JWT_SECRET"),
 		},
 		Postgres: PostgresConfig{
 			DSN: v.GetString("DATABASE_URL"),
@@ -58,6 +60,9 @@ func Load() (*Config, error) {
 func (c *Config) validate() error {
 	if c.Postgres.DSN == "" {
 		return fmt.Errorf("DATABASE_URL is required")
+	}
+	if c.App.JWTSecret == "" {
+		return fmt.Errorf("JWT_SECRET is required")
 	}
 	return nil
 }

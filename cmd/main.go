@@ -53,9 +53,12 @@ func main() {
 
 	metrics.Register()
 
-	taskCache := cache.NewRedis(cfg.Redis.Addr, cfg.Redis.Password, logger.Log)
+	redisCache := cache.NewRedis(cfg.Redis.Addr, cfg.Redis.Password, logger.Log)
 	taskRepo := repository.NewTaskRepository(pool)
-	taskService := service.NewTaskService(taskRepo, taskCache)
+	taskService := service.NewTaskService(taskRepo, redisCache)
+
+	userRepo := repository.NewUserRepository(pool)
+	userService := service.NewUserService(userRepo, redisCache)
 
 	router := gin.New()
 	router.Use(
@@ -72,7 +75,7 @@ func main() {
 	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	router.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
-	myHttp.RegisterRoutes(router, taskService)
+	myHttp.RegisterRoutes(router, taskService, userService, cfg.App.JWTSecret)
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.App.Port),

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/AndreiShkolnyi/crud-api/internal/utils"
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 )
 
 func JWTMiddleware(secret string) gin.HandlerFunc {
@@ -17,15 +17,13 @@ func JWTMiddleware(secret string) gin.HandlerFunc {
 		}
 
 		tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-		token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (interface{}, error) {
-			return []byte(secret), nil
-		})
+		userId, err := utils.VerifyToken(tokenStr, secret)
 
-		if err != nil || !token.Valid {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+		if err != nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Not authorized"})
 			return
 		}
-
+		c.Set("userId", userId)
 		c.Next()
 	}
 }
