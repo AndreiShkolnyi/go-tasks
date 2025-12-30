@@ -1,25 +1,25 @@
 package service
 
 import (
+	"context"
 	"errors"
 
 	"github.com/AndreiShkolnyi/crud-api/internal/cache"
 	"github.com/AndreiShkolnyi/crud-api/internal/model"
 	"github.com/AndreiShkolnyi/crud-api/internal/repository"
 	"github.com/AndreiShkolnyi/crud-api/internal/utils"
-	"github.com/gin-gonic/gin"
 )
 
 type UserService struct {
-	repo  *repository.UserRepository
+	repo  repository.UserRepositoryInterface
 	cache cache.Cache
 }
 
-func NewUserService(repo *repository.UserRepository, cache cache.Cache) *UserService {
+func NewUserService(repo repository.UserRepositoryInterface, cache cache.Cache) UserServiceInterface {
 	return &UserService{repo: repo, cache: cache}
 }
 
-func (s *UserService) GetByID(context *gin.Context, id int64) (*model.User, error) {
+func (s *UserService) GetByID(context context.Context, id int64) (*model.User, error) {
 	user, err := s.repo.GetByID(context, id)
 	if err != nil {
 		return nil, err
@@ -27,7 +27,7 @@ func (s *UserService) GetByID(context *gin.Context, id int64) (*model.User, erro
 	return user, nil
 }
 
-func (s *UserService) Create(context *gin.Context, name, email, password string) (*model.User, error) {
+func (s *UserService) Create(context context.Context, name, email, password string) (*model.User, error) {
 	hashedPassword, err := utils.HashPassword(password)
 	if err != nil {
 		return nil, err
@@ -40,7 +40,7 @@ func (s *UserService) Create(context *gin.Context, name, email, password string)
 	return user, nil
 }
 
-func (s *UserService) ValidateCredentials(context *gin.Context, email, password string) (int64, error) {
+func (s *UserService) ValidateCredentials(context context.Context, email, password string) (int64, error) {
 	hashedPassword, userId, err := s.repo.GetByEmail(context, email)
 	if err != nil {
 		return 0, errors.New("invalid email")

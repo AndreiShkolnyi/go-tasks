@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -16,13 +15,8 @@ import (
 	myHttp "github.com/AndreiShkolnyi/crud-api/internal/http"
 	"github.com/AndreiShkolnyi/crud-api/internal/logger"
 	"github.com/AndreiShkolnyi/crud-api/internal/metrics"
-	"github.com/AndreiShkolnyi/crud-api/internal/middleware"
 	"github.com/AndreiShkolnyi/crud-api/internal/repository"
 	"github.com/AndreiShkolnyi/crud-api/internal/service"
-	"github.com/gin-gonic/gin"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
 	"go.uber.org/zap"
 )
 
@@ -40,14 +34,14 @@ func main() {
 
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Log.Error("config error: %v", zap.Error(err))
+		logger.Log.Error("config load failed", zap.Error(err))
 	}
 
 	pool, err := db.NewPostgresPool(ctx, db.PostgresConfig{
 		DSN: cfg.Postgres.DSN,
 	})
 	if err != nil {
-		logger.Log.Error("postgres init error: %v", zap.Error(err))
+		logger.Log.Error("postgres init error: ", zap.Error(err))
 	}
 	defer pool.Close()
 
@@ -60,44 +54,32 @@ func main() {
 	userRepo := repository.NewUserRepository(pool)
 	userService := service.NewUserService(userRepo, redisCache)
 
-	router := gin.New()
-	router.Use(
-		middleware.RequestID(),
-		middleware.ZapLogger(logger.Log),
-		middleware.ZapRecovery(logger.Log),
-		middleware.SecurityHeaders(),
-		middleware.CORSMiddleware(),
-		middleware.CompressionMiddleware(),
-		middleware.Timeout(3*time.Second),
-		middleware.MaxBodySize(1<<20),
-		metrics.Middleware(),
-	)
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-	router.GET("/metrics", gin.WrapH(promhttp.Handler()))
-
-	myHttp.RegisterRoutes(router, taskService, userService, cfg.App.JWTSecret)
+	r := myHttp.SetupRouter(cfg, logger.Log, taskService, userService, cfg.App.JWTSecret)
 
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", cfg.App.Port),
-		Handler: router,
+		Addr:           fmt.Sprintf(":%d", cfg.App.Port),
+		Handler:        r,
+		ReadTimeout:    10 * time.Second,
+		WriteTimeout:   10 * time.Second,
+		IdleTimeout:    60 * time.Second,
+		MaxHeaderBytes: 1 << 20,
 	}
 
 	go func() {
-		log.Printf("http server listening on port %d", cfg.App.Port)
-		if err := srv.ListenAndServe(); err != http.ErrServerClosed {
-			log.Fatalf("http server error: %v", err)
+		logger.Log.Info("server starting", zap.Int("port", cfg.App.Port))
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Log.Fatal("server failed", zap.Error(err))
 		}
 	}()
 
 	<-ctx.Done()
-	log.Println("shutting down server...")
+	logger.Log.Info("shutting down server...")
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("Server forced to shutdown: %v", err)
+		logger.Log.Fatal("server forced shutdown", zap.Error(err))
 	}
-
-	log.Println("Server exited gracefully")
+	logger.Log.Info("server exited gracefully")
 }

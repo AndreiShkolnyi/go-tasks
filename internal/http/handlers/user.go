@@ -10,11 +10,11 @@ import (
 )
 
 type UserHandler struct {
-	service *service.UserService
+	service service.UserServiceInterface
 	secret  string
 }
 
-func NewUserHandler(service *service.UserService, secret string) *UserHandler {
+func NewUserHandler(service service.UserServiceInterface, secret string) *UserHandler {
 	return &UserHandler{service: service, secret: secret}
 }
 
@@ -36,7 +36,7 @@ func (h *UserHandler) Signup(context *gin.Context) {
 		return
 	}
 
-	user, err := h.service.Create(context, req.Name, req.Email, req.Password)
+	user, err := h.service.Create(context.Request.Context(), req.Name, req.Email, req.Password)
 	if err != nil {
 		context.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -62,7 +62,7 @@ func (h *UserHandler) Login(context *gin.Context) {
 		return
 	}
 
-	userId, err := h.service.ValidateCredentials(context, req.Email, req.Password)
+	userId, err := h.service.ValidateCredentials(context.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		context.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
@@ -88,7 +88,9 @@ func (h *UserHandler) Login(context *gin.Context) {
 // @Success 200 {object} model.User
 // @Failure 404 {object} map[string]string
 // @Router /users/{id} [get]
-func (h *UserHandler) GetByID(context *gin.Context) {}
+func (h *UserHandler) GetByID(context *gin.Context) {
+	context.JSON(http.StatusOK, gin.H{"message": "User found"})
+}
 
 // @Summary Get all users
 // @Description Get all users
@@ -98,4 +100,6 @@ func (h *UserHandler) GetByID(context *gin.Context) {}
 // @Success 200 {array} model.User
 // @Failure 404 {object} map[string]string
 // @Router /users [get]
-func (h *UserHandler) GetAllUsers(context *gin.Context) {}
+func (h *UserHandler) GetAllUsers(context *gin.Context) {
+	context.JSON(http.StatusOK, gin.H{"message": "User found"})
+}

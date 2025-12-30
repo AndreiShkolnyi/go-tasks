@@ -12,11 +12,11 @@ import (
 )
 
 type TaskService struct {
-	repo  repository.Repository
+	repo  repository.TaskRepositoryInterface
 	cache cache.Cache
 }
 
-func NewTaskService(repo repository.Repository, cache cache.Cache) Service {
+func NewTaskService(repo repository.TaskRepositoryInterface, cache cache.Cache) TaskServiceInterface {
 	return &TaskService{repo: repo, cache: cache}
 }
 

@@ -12,24 +12,37 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+const (
+	GetTaskByID = `
+			SELECT id, title, description, created_at, updated_at, deleted_at
+			FROM public.tasks
+			WHERE id = $1`
+	CreateTask = `
+	INSERT INTO tasks
+	(title, description, user_id)
+	VALUES ($1, $2, $3)
+	RETURNING id, created_at`
+	GetAllTasks = `
+	SELECT id, title, description, created_at, updated_at, deleted_at
+	FROM tasks
+	ORDER BY created_at DESC`
+	UpdateTask = `UPDATE tasks SET title = $2, description = $3, updated_at = $4 WHERE id = $1`
+	DeleteTask = `DELETE FROM tasks WHERE id = $1`
+)
+
 type TaskRepository struct {
 	pool *pgxpool.Pool
 }
 
-func NewTaskRepository(pool *pgxpool.Pool) *TaskRepository {
+func NewTaskRepository(pool *pgxpool.Pool) TaskRepositoryInterface {
 	return &TaskRepository{pool: pool}
 }
 
 func (r *TaskRepository) GetByID(ctx context.Context, id int64) (*model.Task, error) {
-	const query = `
-			SELECT id, title, description, created_at, updated_at, deleted_at
-			FROM public.tasks
-			WHERE id = $1`
-
 	var task model.Task
 	var updatedAt, deletedAt sql.NullTime
 
-	err := r.pool.QueryRow(ctx, query, id).Scan(&task.ID, &task.Title, &task.Description, &task.CreatedAt, &updatedAt, &deletedAt)
+	err := r.pool.QueryRow(ctx, GetTaskByID, id).Scan(&task.ID, &task.Title, &task.Description, &task.CreatedAt, &updatedAt, &deletedAt)
 
 	fmt.Print(err)
 	if err != nil {
@@ -50,24 +63,13 @@ func (r *TaskRepository) GetByID(ctx context.Context, id int64) (*model.Task, er
 }
 
 func (r *TaskRepository) Create(ctx context.Context, task *model.Task) error {
-	const query = `
-	INSERT INTO tasks
-	(title, description, user_id)
-	VALUES ($1, $2, $3)
-	RETURNING id, created_at`
-
-	return r.pool.QueryRow(ctx, query, task.Title, task.Description, task.UserID).Scan(&task.ID, &task.CreatedAt)
+	return r.pool.QueryRow(ctx, CreateTask, task.Title, task.Description, task.UserID).Scan(&task.ID, &task.CreatedAt)
 }
 
 func (r *TaskRepository) GetAll(ctx context.Context) ([]model.Task, error) {
-	const query = `
-	SELECT id, title, description, created_at, updated_at, deleted_at
-	FROM tasks
-	ORDER BY created_at DESC`
-
 	var tasks []model.Task
 
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(ctx, GetAllTasks)
 	if err != nil {
 		return nil, err
 	}
@@ -97,10 +99,9 @@ func (r *TaskRepository) GetAll(ctx context.Context) ([]model.Task, error) {
 }
 
 func (r *TaskRepository) Update(ctx context.Context, task *model.Task) error {
-	query := `UPDATE tasks SET title = $2, description = $3, updated_at = $4 WHERE id = $1`
 	var updatedAt = time.Now()
 
-	_, err := r.pool.Exec(ctx, query, task.ID, task.Title, task.Description, updatedAt)
+	_, err := r.pool.Exec(ctx, UpdateTask, task.ID, task.Title, task.Description, updatedAt)
 	if err != nil {
 		return err
 	}
@@ -108,8 +109,7 @@ func (r *TaskRepository) Update(ctx context.Context, task *model.Task) error {
 }
 
 func (r *TaskRepository) Delete(ctx context.Context, id int64) error {
-	query := `DELETE FROM tasks WHERE id = $1`
-	_, err := r.pool.Exec(ctx, query, id)
+	_, err := r.pool.Exec(ctx, DeleteTask, id)
 	if err != nil {
 		return err
 	}

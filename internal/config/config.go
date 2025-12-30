@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -24,7 +25,11 @@ type AppConfig struct {
 }
 
 type PostgresConfig struct {
-	DSN string
+	DSN             string
+	MaxConns        int32
+	MinConns        int32
+	MaxConnLifetime time.Duration
+	MaxConnIdleTime time.Duration
 }
 
 func Load() (*Config, error) {
@@ -42,7 +47,11 @@ func Load() (*Config, error) {
 			JWTSecret: v.GetString("JWT_SECRET"),
 		},
 		Postgres: PostgresConfig{
-			DSN: v.GetString("DATABASE_URL"),
+			DSN:             v.GetString("DATABASE_URL"),
+			MaxConns:        v.GetInt32("MAX_CONNS"),
+			MinConns:        v.GetInt32("MIN_CONNS"),
+			MaxConnLifetime: v.GetDuration("MAX_CONN_LIFETIME"),
+			MaxConnIdleTime: v.GetDuration("MAX_CONN_IDLE_TIME"),
 		},
 		Redis: RedisConfig{
 			Addr:     v.GetString("REDIS_ADDR"),
